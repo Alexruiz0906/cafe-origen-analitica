@@ -26,7 +26,7 @@ const imprimirDia = (fecha) => {
     console.log(linea("Ticket promedio", pesos(dia.ticketPromedio)));
 };
 
-console.log(titulo("Café Origen · Reporte de ventas v0.1"));
+console.log(titulo("Café Origen · Reporte de ventas v0.2"));
 const fechas = ventas.map((v) => v.fecha).sort();
 console.log(`  Periodo: ${fechas[0]} a ${fechas[fechas.length - 1]}`);
 

@@ -224,3 +224,20 @@ Dejo **`totalCiudadUnaPasada`** para el reporte.
 - **Recursos:** el marketplace va a correr en un servidor con memoria limitada. Con 1.000.000 de ventas, la cadena crea un arreglo de un millón de copias de ventas solo para normalizar la ciudad, más otros dos arreglos; la de una pasada no crea nada y además tardó la mitad (178 ms vs. 362 ms).
 - **Legibilidad:** la cadena se lee muy bien, pero la versión de una pasada también es corta (un ciclo, un `if` y una suma) y tiene nombres claros. La pérdida de legibilidad es mínima y la ganancia en memoria crece con los datos.
 - Dejo `totalCiudadCadena` en el código solo como referencia para la comparación del informe; para consultar el total de una ciudad, el motor usa `totalCiudadUnaPasada`.
+
+## Minireto 8 — Analítica v0.2: el informe de rendimiento
+
+El informe completo está en [`RENDIMIENTO.md`](RENDIMIENTO.md). Los tiempos con 10.000 y 100.000 ventas salen de `node src/rendimiento.js`, que mide todas las funciones del motor (incluido el ordenamiento de fechas que hace `reporte.js` para el periodo) y proyecta 1.000.000 de ventas según la clase de cada una.
+
+Conclusiones principales:
+- `clientesRecurrentes` es el **mayor riesgo**: O(n²), ≈ 305 ms con 10.000 ventas y **≈ 51 min proyectados con 1.000.000**. Coincide con la estimación del MiniReto 6 (≈ 54 min desde 16.000).
+- Todo el reporte actual (secciones 1 a 5) proyecta menos de 2 s con 1.000.000 de ventas: las demás funciones son O(n), O(n log n) u O(1).
+- Hallazgo nuevo al medir todo: `ventasPorCiudad` (la versión con ciclo) es la función lineal más lenta (≈ 4,7 ms con 10.000, contra ≈ 2,0 ms de `totalCiudadUnaPasada`) porque normaliza la ciudad buscada en **cada** vuelta del ciclo. No cambia su clase (sigue siendo O(n)), pero es trabajo repetido. Quedó en el plan de optimización.
+- Plan para `clientesRecurrentes`: guardar los clientes ya vistos (conteo en un objeto/`Map` o un `Set`) para recorrer las ventas una sola vez → O(n). Se implementa en el MiniReto 9.
+
+### Revisión de un compañero
+> **Pendiente:** pedirle a un compañero que revise `RENDIMIENTO.md` y anotar aquí al menos una de sus observaciones y mi respuesta.
+>
+> - Compañero:
+> - Observación:
+> - Mi respuesta / cambio realizado:
