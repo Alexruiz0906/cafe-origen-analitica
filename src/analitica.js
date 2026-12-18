@@ -131,6 +131,21 @@ const ventasDelDia = (ventas, fecha) => {
     };
 };
 
+// Clientes que compraron más de una vez (versión del compañero, O(n²)).
+// Compara cada venta con todas las siguientes.
+function clientesRecurrentes(ventas) {
+    const recurrentes = [];
+    for (let i = 0; i < ventas.length; i++) {
+        for (let j = i + 1; j < ventas.length; j++) {
+            if (ventas[i].cliente === ventas[j].cliente &&
+                !recurrentes.includes(ventas[i].cliente)) {
+                recurrentes.push(ventas[i].cliente);
+            }
+        }
+    }
+    return recurrentes;
+}
+
 module.exports = {
     valorVenta,
     normalizar,
@@ -148,6 +163,7 @@ module.exports = {
     topProductosPorValor,
     nombresCiudades,
     ventasDelDia,
+    clientesRecurrentes,
 };
 
 // Solo imprime al ejecutar "node src/analitica.js", no al importarlo.
@@ -162,4 +178,5 @@ if (require.main === module) {
     console.table(rankingPorUnidades(ventas));
     console.log("Top 3 por valor:");
     console.table(topProductosPorValor(ventas, 3));
+    console.log("Clientes recurrentes:", clientesRecurrentes(ventas));
 }

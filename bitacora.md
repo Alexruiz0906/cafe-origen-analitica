@@ -108,3 +108,61 @@ Acerté en las cuatro. Lo único que no había pensado es que `ventaMayor` hace 
 | `totalPorCiudad` | **O(n)** | Un solo recorrido; leer y escribir una clave del objeto cuesta lo mismo sin importar `n`. | `n` operaciones; x10 cuando `n` crece x10. |
 
 Ninguna de estas es O(n²): ninguna tiene un ciclo dentro de otro ciclo.
+
+## Minireto 6 — El reporte que se volvió lento
+
+`clientesRecurrentes(ventas)` (la versión del compañero) está en `src/analitica.js`. `node src/lento.js` hace todo el diagnóstico: correctitud, tiempos, estimaciones y el costo de `includes`.
+
+**Correctitud:** con los 12 datos del Día 1 devuelve `C01, C02, C03` ✅.
+
+### Traza con 5 ventas
+Las 5 primeras ventas del Día 1: `[C01, C02, C03, C01, C04]` (posiciones 0 a 4).
+
+| i | cliente[i] | j que recorre | Comparaciones | ¿Coincide? | recurrentes |
+|---|---|---|---:|---|---|
+| 0 | C01 | 1, 2, 3, 4 | 4 | sí con j = 3 (C01) → `push` | `[C01]` |
+| 1 | C02 | 2, 3, 4 | 3 | no | `[C01]` |
+| 2 | C03 | 3, 4 | 2 | no | `[C01]` |
+| 3 | C01 | 4 | 1 | no | `[C01]` |
+| 4 | C04 | — | 0 | — | `[C01]` |
+
+Total: 4 + 3 + 2 + 1 + 0 = **10 comparaciones**.
+Generalizando, con `n` ventas: (n − 1) + (n − 2) + … + 1 + 0 = **n(n − 1) / 2** = n²/2 − n/2 → **O(n²)** (el término n² es el que manda y el ½ es una constante).
+
+### Tiempos medidos (`console.time` / `console.timeEnd`)
+
+| n | Comparaciones n(n−1)/2 | Tiempo (ms) | x vs anterior |
+|---:|---:|---:|---:|
+| 1.000 | 499.500 | 4,9 | — |
+| 2.000 | 1.999.000 | 14,5 | x2,96 |
+| 4.000 | 7.998.000 | 55,9 | x3,86 |
+| 8.000 | 31.996.000 | 211,7 | x3,79 |
+| 16.000 | 127.992.000 | 833,0 | x3,93 |
+
+### Análisis
+Cuando `n` se duplica, el tiempo se multiplica **aproximadamente por 4** (x3,8 a x3,9 desde 4.000). Eso es lo que predice O(n²): (2n)² = 4n². El primer salto (x2,96) es menor porque con 1.000 ventas el tiempo es tan pequeño que pesa el "calentamiento" de Node (el compilador JIT todavía está optimizando el código).
+
+### Estimación a partir de las mediciones
+Uso la medición más grande (16.000 ventas → 833 ms) y la regla cuadrática `t(n) ≈ 833 ms × (n / 16.000)²`:
+- **100.000 ventas:** 833 × (100.000 / 16.000)² = 833 × 39,06 ≈ **32,5 s**.
+- **1.000.000 de ventas:** 833 × (1.000.000 / 16.000)² = 833 × 3.906,25 ≈ 3.254.000 ms ≈ **54 minutos**.
+
+Como la estimación para 100.000 era menor a dos minutos, la ejecuté: tardó **41,3 s** (estimado 32,5 s). Es un poco más porque, con más datos, `recurrentes` es más largo y cada `includes` recorre más (ver el punto siguiente) y los datos ya no caben tan bien en la caché del procesador. La estimación sirve como orden de magnitud: con un millón de ventas hablamos de casi una hora o más.
+
+### Costo oculto: `recurrentes.includes`
+`includes` no es gratis: recorre `recurrentes` desde el inicio hasta encontrar el cliente, o completo si no está. Se ejecuta cada vez que dos ventas son del mismo cliente (por el `&&` solo se evalúa si la primera condición es verdadera).
+- Con datos normales (cada cliente compra ~3 veces) hay pocos pares iguales y `includes` agrega menos pasos que las comparaciones del doble ciclo. La función sigue en **O(n²)**.
+- **Peor caso:** muchos clientes que ya están en `recurrentes` (que puede crecer hasta ~n/2) y, después, un cliente con muchísimas compras. Cada par de ese cliente vuelve a recorrer todo `recurrentes`: ~n²/8 pares × ~n/4 pasos ≈ n³/32 → **O(n³)**.
+
+Lo comprobé contando los pasos dentro de `includes` (`node src/lento.js`, última tabla):
+
+| n | Comparaciones | Pasos de includes (generador) | Pasos de includes (peor caso) |
+|---:|---:|---:|---:|
+| 200 | 19.900 | 6.935 | 253.674 |
+| 400 | 79.800 | 29.236 | 2.014.849 |
+| 800 | 319.600 | 117.932 | 16.059.699 |
+
+En el peor caso los pasos se multiplican **x8** al duplicar `n` (2³ = 8): crecimiento cúbico. Con datos del generador crecen x4, igual que las comparaciones.
+
+### Conclusión para la gerente
+El reporte de clientes recurrentes revisa cada venta contra todas las demás, una por una, como si para saber quién volvió a comprar se leyera el cuaderno de ventas completo una vez por cada venta. Por eso, cada vez que el número de ventas se duplica, el reporte no tarda el doble sino **cuatro veces más**. Hoy, con unos miles de ventas, tarda menos de un segundo; con 100.000 ventas tarda unos 40 segundos y con el millón de ventas que esperamos el próximo año tardaría **cerca de una hora**. No es un problema del computador sino de la forma en que está escrito el reporte: se puede reescribir para que lea el cuaderno una sola vez (lo haremos en la siguiente etapa).

@@ -11,6 +11,7 @@ node src/reporte.js     # reporte completo de ventas
 node src/verificar.js   # comprueba que ciclos y métodos dan el mismo resultado
 node src/depurar.js     # reproduce los errores reportados y prueba que están corregidos
 node src/medir.js       # cuenta las operaciones de cada función con 100 a 100.000 ventas
+node src/lento.js       # diagnóstico del reporte de clientes recurrentes (tarda ~1 min)
 ```
 
 ## Qué preguntas responde
@@ -21,6 +22,7 @@ node src/medir.js       # cuenta las operaciones de cada función con 100 a 100.
 - ¿Qué productos venden más unidades?
 - ¿Cuáles son los 3 productos que más dinero generaron?
 - ¿Cómo le fue a un día en particular (incluso si no hubo ventas)?
+- ¿Qué clientes compraron más de una vez?
 
 ## Estructura
 
@@ -34,4 +36,5 @@ node src/medir.js       # cuenta las operaciones de cada función con 100 a 100.
 | `src/generador.js` | Genera `n` ventas de prueba con la estructura del Día 1 |
 | `src/instrumentadas.js` | Funciones del motor con contador de operaciones |
 | `src/medir.js` | Tabla de operaciones para varios tamaños de entrada |
+| `src/lento.js` | Tiempos y estimaciones de `clientesRecurrentes` (O(n²)) |
 | `bitacora.md` | Decisiones, casos borde y depuración |
