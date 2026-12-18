@@ -29,3 +29,24 @@ Notas:
 - Dónde: C01 aparece en las ventas 1, 4 y 11; C02 en las ventas 2 y 7; C03 en las ventas 3 y 9.
 - Riesgo: los datos no tienen errores, pero hay una trampa en el análisis: el número de ventas (12) no es el número de clientes. Si uso `ventas.length` como "clientes", cuento de más.
 - Decisión: para contar clientes, cuento los códigos únicos (`new Set(ventas.map(v => v.cliente)).size`). Hay 8 clientes en total y 7 si excluyo la venta de cantidad 0 (C06). Las métricas "ventas", "unidades" y "clientes" las calculo por separado.
+
+## Minireto 3 — Métodos de arreglo, agrupaciones y rankings
+
+Regla: cada versión con métodos debe dar el mismo resultado que el ciclo que reemplaza. `node src/verificar.js` compara cada par con los datos de `datos.js`, con datos extra con casos borde (`"Bogotá "`, `" MEDELLÍN"`) y con un arreglo vacío. Resultado: todo **OK**.
+
+Normalización de ciudades: `normalizar(texto)` hace `trim()`, quita tildes (`normalize("NFD")`) y pasa a minúsculas, así `"Bogotá"`, `"Bogotá "` y `"bogota"` caen en el mismo grupo. La uso también en `ventasPorCiudad` (versión con ciclo) para que ambas versiones comparen igual.
+
+| Función | ¿Qué recorro? | ¿Qué filtro? | ¿Qué transformo? | ¿Qué acumulo? | ¿Cómo agrupo? |
+|---|---|---|---|---|---|
+| `totalVendidoM` | Todas las ventas | Nada | Cada venta → su valor (`map(valorVenta)`) | Suma de valores (`reduce`, inicial 0) | No agrupo |
+| `unidadesVendidasM` | Todas las ventas | Nada | Nada (leo `cantidad`) | Suma de unidades (`reduce`, inicial 0) | No agrupo |
+| `ventasPorCiudadM` | Todas las ventas | Solo las de la ciudad pedida (normalizada) | Venta → valor | Suma de valores | No agrupo (una sola ciudad) |
+| `totalPorCiudad` | Todas las ventas | Nada | Ciudad → nombre normalizado; venta → valor | Valor sumado en `grupos[ciudad]` | Objeto diccionario, clave = ciudad normalizada |
+| `unidadesPorProducto` | Todas las ventas | Nada | Producto → nombre sin espacios extra | Unidades sumadas en `grupos[producto]` | Objeto diccionario, clave = producto |
+| `rankingPorUnidades` | Las entradas de `unidadesPorProducto` (`Object.entries`) | Nada | `[producto, unidades]` → `{ producto, unidades }` | Nada | Ya agrupado; copio con `[...]` y ordeno con `sort((a, b) => b.unidades - a.unidades)` |
+| `topProductosPorValor(ventas, k)` | Todas las ventas, luego las entradas del diccionario | Me quedo con los `k` primeros (`slice(0, k)`) | Venta → valor; entrada → `{ producto, total }` | Valor sumado por producto | Diccionario por producto; copio con `[...]`, ordeno de mayor a menor y corto. El arreglo `ventas` original no se modifica (lo comprueba `verificar.js`). |
+
+Resultados con `datos.js`:
+- Total por ciudad: Medellín 356.000 · Bogotá 276.000 · Cali 185.000 · Pereira 168.000.
+- Ranking por unidades: Origen Huila 500 g (7), Origen Nariño 250 g (6), Origen Sierra 500 g (5), Prensa francesa (2), Molino manual (1).
+- Top 3 por valor: Origen Huila 500 g (294.000), Origen Sierra 500 g (225.000), Prensa francesa (190.000).

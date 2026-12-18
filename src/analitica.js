@@ -4,6 +4,11 @@ function valorVenta(venta) {
     return venta.cantidad * venta.precio;
 }
 
+// Normaliza un nombre: quita espacios al inicio/fin, tildes y mayúsculas.
+// "Bogotá ", "bogota" y "Bogotá" quedan como "bogota".
+const normalizar = (texto) =>
+    texto.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 function totalVendido(ventas) {
     let total = 0;
     for (const v of ventas) {
@@ -42,14 +47,93 @@ function ticketPromedio(ventas) {
 function ventasPorCiudad(ventas , ciudad){
     let ventaTotal = 0
     for (const v of ventas) {
-        if(v.ciudad.trim().toLowerCase() === ciudad.trim().toLowerCase()){
+        if (normalizar(v.ciudad) === normalizar(ciudad)) {
             ventaTotal += valorVenta(v)
         }
     }
     return ventaTotal
 }
-console.log(`Total vendido: ${totalVendido(ventas)}`);
-console.log(`Total unidades vendidas: ${unidadesVendidas(ventas)}`);
-console.log("mayor venta:", ventaMayor(ventas));
-console.log("Ticket promedio:", ticketPromedio(ventas));
-console.log("ventas en medellin:", ventasPorCiudad(ventas , "medellín"));
+
+// ---------- Versiones con métodos de arreglo ----------
+
+const totalVendidoM = (ventas) =>
+    ventas.map(valorVenta).reduce((acum, valor) => acum + valor, 0);
+
+const unidadesVendidasM = (ventas) =>
+    ventas.reduce((acum, v) => acum + v.cantidad, 0);
+
+const ventasPorCiudadM = (ventas, ciudad) => {
+    const buscada = normalizar(ciudad);
+    return ventas
+        .filter((v) => normalizar(v.ciudad) === buscada)
+        .map(valorVenta)
+        .reduce((acum, valor) => acum + valor, 0);
+};
+
+// ---------- Agrupaciones y rankings ----------
+
+// { ciudad: totalVendido }
+const totalPorCiudad = (ventas) =>
+    ventas.reduce((grupos, v) => {
+        const ciudad = normalizar(v.ciudad);
+        grupos[ciudad] = (grupos[ciudad] || 0) + valorVenta(v);
+        return grupos;
+    }, {});
+
+// { producto: unidades }
+const unidadesPorProducto = (ventas) =>
+    ventas.reduce((grupos, v) => {
+        const producto = v.producto.trim();
+        grupos[producto] = (grupos[producto] || 0) + v.cantidad;
+        return grupos;
+    }, {});
+
+// Ranking de productos por unidades, de mayor a menor.
+const rankingPorUnidades = (ventas) => {
+    const lista = Object.entries(unidadesPorProducto(ventas)).map(
+        ([producto, unidades]) => ({ producto, unidades })
+    );
+    return [...lista].sort((a, b) => b.unidades - a.unidades);
+};
+
+// [{ producto, total }] de los k productos que más dinero generaron, de mayor a menor.
+const topProductosPorValor = (ventas, k) => {
+    const totales = ventas.reduce((grupos, v) => {
+        const producto = v.producto.trim();
+        grupos[producto] = (grupos[producto] || 0) + valorVenta(v);
+        return grupos;
+    }, {});
+    const lista = Object.entries(totales).map(([producto, total]) => ({ producto, total }));
+    return [...lista].sort((a, b) => b.total - a.total).slice(0, k);
+};
+
+module.exports = {
+    valorVenta,
+    normalizar,
+    totalVendido,
+    unidadesVendidas,
+    ventaMayor,
+    ticketPromedio,
+    ventasPorCiudad,
+    totalVendidoM,
+    unidadesVendidasM,
+    ventasPorCiudadM,
+    totalPorCiudad,
+    unidadesPorProducto,
+    rankingPorUnidades,
+    topProductosPorValor,
+};
+
+// Solo imprime al ejecutar "node src/analitica.js", no al importarlo.
+if (require.main === module) {
+    console.log(`Total vendido: ${totalVendido(ventas)}`);
+    console.log(`Total unidades vendidas: ${unidadesVendidas(ventas)}`);
+    console.log("mayor venta:", ventaMayor(ventas));
+    console.log("Ticket promedio:", ticketPromedio(ventas));
+    console.log("ventas en medellin:", ventasPorCiudad(ventas, "medellín"));
+    console.log("Total por ciudad:", totalPorCiudad(ventas));
+    console.log("Ranking por unidades:");
+    console.table(rankingPorUnidades(ventas));
+    console.log("Top 3 por valor:");
+    console.table(topProductosPorValor(ventas, 3));
+}
