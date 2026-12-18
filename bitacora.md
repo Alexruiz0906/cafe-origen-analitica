@@ -76,168 +76,108 @@ Los dos errores se reproducen con `node src/depurar.js`, que corre la versión p
 
 ## Minireto 5 — ¿Cuánto cuesta cada reporte?
 
-`src/generador.js` crea `n` ventas con la estructura del Día 1 (producto, ciudad y precio salen de listas fijas; cliente entre `C01` y `C⌊n/3⌋`; cantidad entre 1 y 5). `src/instrumentadas.js` tiene versiones de `totalVendido`, `ventaMayor`, `totalPorCiudad` y `primeraVenta` que reciben un objeto `contador` y suman 1 por cada elemento visitado y por cada comparación. El objeto se pasa por referencia, así que la función que llama ve el total al final. `node src/medir.js` primero comprueba que las versiones instrumentadas dan lo mismo que las originales con los datos del Día 1.
+Hice `src/generador.js` con `generarVentas(n)`, que arma n ventas con la misma estructura del Día 1 (productos, ciudades y precios de listas fijas, cliente al azar entre C01 y n/3, cantidad de 1 a 5).
+En `src/instrumentadas.js` copié `totalVendido`, `ventaMayor` y `totalPorCiudad` pero recibiendo un objeto `contador` que sube 1 por cada venta visitada o comparación. También agregué `primeraVenta` para tener una constante.
 
-### Predicción (escrita antes de medir)
-Si `n` se multiplica por 10:
-- `totalVendido`: visita cada venta una vez → las operaciones se multiplican por **10**.
-- `ventaMayor`: visita y compara cada venta una vez → **x10** (el doble de operaciones que `totalVendido`, pero crece igual).
-- `totalPorCiudad`: una visita por venta; sumar en el objeto no depende de `n` → **x10**.
-- `primeraVenta`: solo lee la posición 0 → **x1** (no crece).
+Predicción antes de medir (si n se multiplica x10):
+- totalVendido: x10, recorre todo una vez
+- ventaMayor: x10, recorre y compara una vez cada venta
+- totalPorCiudad: x10
+- primeraVenta: no cambia, solo mira la posición 0
 
-### Resultados (`node src/medir.js`)
+Resultado de `node src/medir.js`:
 
 | n | totalVendido | ventaMayor | totalPorCiudad | primeraVenta |
 |---:|---:|---:|---:|---:|
 | 100 | 100 | 200 | 100 | 1 |
-| 1.000 | 1.000 | 2.000 | 1.000 | 1 |
-| 10.000 | 10.000 | 20.000 | 10.000 | 1 |
-| 100.000 | 100.000 | 200.000 | 100.000 | 1 |
+| 1000 | 1000 | 2000 | 1000 | 1 |
+| 10000 | 10000 | 20000 | 10000 | 1 |
+| 100000 | 100000 | 200000 | 100000 | 1 |
 
-Factor de crecimiento en cada salto de x10: **x10** para las tres lineales y **x1** para `primeraVenta`.
+Acerté. Lo que no esperaba es que ventaMayor da el doble (2n) porque cuento la visita y la comparación, pero igual crece x10.
 
-### Comparación con la predicción
-Acerté en las cuatro. Lo único que no había pensado es que `ventaMayor` hace exactamente `2n` operaciones (visita + comparación), no `n`. Aun así crece al mismo ritmo, porque el 2 es una constante.
-
-### Clasificación Big O
-| Función | Big O | Justificación (código) | Justificación (números) |
-|---|---|---|---|
-| `primeraVenta` | **O(1)** | Un acceso directo `ventas[0]`, sin ciclo. | Siempre 1 operación, sea `n` 100 o 100.000. |
-| `totalVendido` | **O(n)** | Un solo `for...of` que visita cada venta una vez. | `n` operaciones; x10 cuando `n` crece x10. |
-| `ventaMayor` | **O(n)** | Un solo ciclo con una comparación por venta → `2n`, y la constante se elimina. | `2n` operaciones; x10 cuando `n` crece x10. |
-| `totalPorCiudad` | **O(n)** | Un solo recorrido; leer y escribir una clave del objeto cuesta lo mismo sin importar `n`. | `n` operaciones; x10 cuando `n` crece x10. |
-
-Ninguna de estas es O(n²): ninguna tiene un ciclo dentro de otro ciclo.
+Clasificación:
+- primeraVenta: O(1), no tiene ciclo, siempre 1 operación.
+- totalVendido: O(n), un for que pasa una vez por cada venta.
+- ventaMayor: O(n), es 2n pero la constante se quita.
+- totalPorCiudad: O(n), un recorrido y guardar en el objeto no depende de n.
 
 ## Minireto 6 — El reporte que se volvió lento
 
-`clientesRecurrentes(ventas)` (la versión del compañero) está en `src/analitica.js`. `node src/lento.js` hace todo el diagnóstico: correctitud, tiempos, estimaciones y el costo de `includes`.
+Agregué `clientesRecurrentes` a analitica.js tal como la hizo el compañero. Con los datos del Día 1 devuelve C01, C02 y C03, está bien.
 
-**Correctitud:** con los 12 datos del Día 1 devuelve `C01, C02, C03` ✅.
+Traza con 5 ventas (las 5 primeras: C01, C02, C03, C01, C04):
+- i=0 (C01) compara con 1,2,3,4 → 4 comparaciones, en j=3 encuentra C01 y lo guarda
+- i=1 (C02) → 3 comparaciones, nada
+- i=2 (C03) → 2 comparaciones, nada
+- i=3 (C01) → 1 comparación, nada
+- i=4 → 0
 
-### Traza con 5 ventas
-Las 5 primeras ventas del Día 1: `[C01, C02, C03, C01, C04]` (posiciones 0 a 4).
+Total 10. Con n ventas son (n-1)+(n-2)+...+1 = n(n-1)/2, o sea O(n²).
 
-| i | cliente[i] | j que recorre | Comparaciones | ¿Coincide? | recurrentes |
-|---|---|---|---:|---|---|
-| 0 | C01 | 1, 2, 3, 4 | 4 | sí con j = 3 (C01) → `push` | `[C01]` |
-| 1 | C02 | 2, 3, 4 | 3 | no | `[C01]` |
-| 2 | C03 | 3, 4 | 2 | no | `[C01]` |
-| 3 | C01 | 4 | 1 | no | `[C01]` |
-| 4 | C04 | — | 0 | — | `[C01]` |
+Tiempos (`node src/lento.js`, con console.time):
 
-Total: 4 + 3 + 2 + 1 + 0 = **10 comparaciones**.
-Generalizando, con `n` ventas: (n − 1) + (n − 2) + … + 1 + 0 = **n(n − 1) / 2** = n²/2 − n/2 → **O(n²)** (el término n² es el que manda y el ½ es una constante).
-
-### Tiempos medidos (`console.time` / `console.timeEnd`)
-
-| n | Comparaciones n(n−1)/2 | Tiempo (ms) | x vs anterior |
+| n | comparaciones | ms | vs anterior |
 |---:|---:|---:|---:|
-| 1.000 | 499.500 | 4,9 | — |
-| 2.000 | 1.999.000 | 14,5 | x2,96 |
-| 4.000 | 7.998.000 | 55,9 | x3,86 |
-| 8.000 | 31.996.000 | 211,7 | x3,79 |
-| 16.000 | 127.992.000 | 833,0 | x3,93 |
+| 1000 | 499500 | 4.9 | - |
+| 2000 | 1999000 | 14.5 | x2.96 |
+| 4000 | 7998000 | 55.9 | x3.86 |
+| 8000 | 31996000 | 211.7 | x3.79 |
+| 16000 | 127992000 | 833 | x3.93 |
 
-### Análisis
-Cuando `n` se duplica, el tiempo se multiplica **aproximadamente por 4** (x3,8 a x3,9 desde 4.000). Eso es lo que predice O(n²): (2n)² = 4n². El primer salto (x2,96) es menor porque con 1.000 ventas el tiempo es tan pequeño que pesa el "calentamiento" de Node (el compilador JIT todavía está optimizando el código).
+Cada vez que duplico n el tiempo sube casi x4, que es lo que pasa con n² ((2n)² = 4n²). El primero da menos porque con 1000 es muy poquito tiempo y Node apenas está arrancando.
 
-### Estimación a partir de las mediciones
-Uso la medición más grande (16.000 ventas → 833 ms) y la regla cuadrática `t(n) ≈ 833 ms × (n / 16.000)²`:
-- **100.000 ventas:** 833 × (100.000 / 16.000)² = 833 × 39,06 ≈ **32,5 s**.
-- **1.000.000 de ventas:** 833 × (1.000.000 / 16.000)² = 833 × 3.906,25 ≈ 3.254.000 ms ≈ **54 minutos**.
+Estimación con el de 16000 (833 ms):
+- 100.000 → 833 × (100000/16000)² ≈ 32 s
+- 1.000.000 → 833 × (1000000/16000)² ≈ 3.254.000 ms ≈ 54 min
 
-Como la estimación para 100.000 era menor a dos minutos, la ejecuté: tardó **41,3 s** (estimado 32,5 s). Es un poco más porque, con más datos, `recurrentes` es más largo y cada `includes` recorre más (ver el punto siguiente) y los datos ya no caben tan bien en la caché del procesador. La estimación sirve como orden de magnitud: con un millón de ventas hablamos de casi una hora o más.
+Como 100.000 daba menos de 2 minutos lo corrí: 41.3 s. Dio más de lo estimado, creo que porque recurrentes se hace más grande y el includes tarda más.
 
-### Costo oculto: `recurrentes.includes`
-`includes` no es gratis: recorre `recurrentes` desde el inicio hasta encontrar el cliente, o completo si no está. Se ejecuta cada vez que dos ventas son del mismo cliente (por el `&&` solo se evalúa si la primera condición es verdadera).
-- Con datos normales (cada cliente compra ~3 veces) hay pocos pares iguales y `includes` agrega menos pasos que las comparaciones del doble ciclo. La función sigue en **O(n²)**.
-- **Peor caso:** muchos clientes que ya están en `recurrentes` (que puede crecer hasta ~n/2) y, después, un cliente con muchísimas compras. Cada par de ese cliente vuelve a recorrer todo `recurrentes`: ~n²/8 pares × ~n/4 pasos ≈ n³/32 → **O(n³)**.
+Lo del includes: includes también recorre el arreglo `recurrentes`, y se llama cada vez que dos ventas son del mismo cliente. Con datos normales no cambia mucho (sigue siendo n²), pero en el peor caso (muchos clientes ya guardados y después un cliente con muchísimas compras) cada par vuelve a recorrer todo recurrentes y se vuelve como n³. Lo probé contando pasos con un caso armado así:
 
-Lo comprobé contando los pasos dentro de `includes` (`node src/lento.js`, última tabla):
-
-| n | Comparaciones | Pasos de includes (generador) | Pasos de includes (peor caso) |
+| n | comparaciones | pasos includes (generador) | pasos includes (peor caso) |
 |---:|---:|---:|---:|
-| 200 | 19.900 | 6.935 | 253.674 |
-| 400 | 79.800 | 29.236 | 2.014.849 |
-| 800 | 319.600 | 117.932 | 16.059.699 |
+| 200 | 19900 | 6935 | 253674 |
+| 400 | 79800 | 29236 | 2014849 |
+| 800 | 319600 | 117932 | 16059699 |
 
-En el peor caso los pasos se multiplican **x8** al duplicar `n` (2³ = 8): crecimiento cúbico. Con datos del generador crecen x4, igual que las comparaciones.
+En el peor caso sube x8 al duplicar, o sea cúbico.
 
-### Conclusión para la gerente
-El reporte de clientes recurrentes revisa cada venta contra todas las demás, una por una, como si para saber quién volvió a comprar se leyera el cuaderno de ventas completo una vez por cada venta. Por eso, cada vez que el número de ventas se duplica, el reporte no tarda el doble sino **cuatro veces más**. Hoy, con unos miles de ventas, tarda menos de un segundo; con 100.000 ventas tarda unos 40 segundos y con el millón de ventas que esperamos el próximo año tardaría **cerca de una hora**. No es un problema del computador sino de la forma en que está escrito el reporte: se puede reescribir para que lea el cuaderno una sola vez (lo haremos en la siguiente etapa).
+Conclusión para la gerente: el reporte compara cada venta contra todas las demás una por una. Entonces si las ventas se duplican el reporte no tarda el doble sino 4 veces más. Con 100.000 ventas ya tarda como 40 segundos y con un millón se demoraría casi una hora. No es el computador, es cómo está hecho el reporte, y se puede arreglar para que revise las ventas una sola vez.
 
 ## Minireto 7 — Tiempo, memoria y cadenas de métodos
 
-En `src/analitica.js`:
-- `totalCiudadCadena(ventas, ciudad)`: `map` (normaliza la ciudad) → `filter` (deja la ciudad buscada) → `map` (valor de la venta) → `reduce` (suma).
-- `totalCiudadUnaPasada(ventas, ciudad)`: un `for...of` que normaliza, compara y suma en el mismo recorrido, sin arreglos intermedios.
+- `totalCiudadCadena`: map (normaliza ciudad) → filter → map (valor) → reduce
+- `totalCiudadUnaPasada`: un for...of que hace todo en el mismo recorrido
 
-`node src/memoria.js` comprueba con 10.000 ventas del generador que ambas dan **exactamente el mismo valor** para las 5 ciudades, para `" BOGOTA "` (espacios y sin tilde) y para `"Tunja"` (0). Todo **OK**.
+Con 10.000 ventas del generador las dos dan exactamente lo mismo en todas las ciudades, también con " BOGOTA " y con una ciudad que no existe (0). Se prueba con `node src/memoria.js`.
 
-### Recorridos y arreglos intermedios (Medellín, 10.000 ventas, m = 2.020 ventas de Medellín)
+Contando Medellín con 10.000 ventas (2020 son de Medellín):
 
-| Versión | Recorridos | Elementos visitados | Arreglos nuevos | Tamaño | Tiempo | Espacio extra |
-|---|---:|---|---:|---|---|---|
-| `totalCiudadCadena` | 4 (2 sobre n, 2 sobre m) | 10.000 + 10.000 + 2.020 + 2.020 = 24.040 | 3 | n, m, m (10.000 / 2.020 / 2.020) | **O(n)** | **O(n)** |
-| `totalCiudadUnaPasada` | 1 | 10.000 | 0 | — | **O(n)** | **O(1)** |
+| versión | recorridos | elementos visitados | arreglos nuevos | tiempo | espacio |
+|---|---:|---|---:|---|---|
+| cadena | 4 | 10000 + 10000 + 2020 + 2020 = 24040 | 3 (10000, 2020, 2020) | O(n) | O(n) |
+| una pasada | 1 | 10000 | 0 | O(n) | O(1) |
 
-El primer `map` es el más costoso en memoria: crea **una copia de cada venta** (`{ ...v }`), es decir, n objetos nuevos además del arreglo.
+Tiempos promedio: con 10.000 → 2.51 ms vs 1.85 ms, con 1.000.000 → 362 ms vs 178 ms.
 
-Tiempo promedio medido (10 repeticiones):
+¿Por qué las dos son O(n) si una recorre 4 veces? En el peor caso la cadena hace 4n pasos, pero Big O mide cómo crece, y 4n crece igual que n (si n va x10, 4n también va x10). Las constantes se quitan: O(4n) = O(n). En el reloj sí se nota (casi el doble), pero las dos escalan igual.
+En memoria sí cambia: la cadena crea arreglos del tamaño de los datos, y el primer map además copia cada venta. La de una pasada solo usa dos variables.
 
-| n | cadena | una pasada |
-|---:|---:|---:|
-| 10.000 | 2,51 ms | 1,85 ms |
-| 1.000.000 | 362,51 ms | 178,49 ms |
+Memoria extra de las funciones del motor:
+- O(1): valorVenta, normalizar, totalVendido, unidadesVendidas, ventaMayor, ticketPromedio, ventasPorCiudad, unidadesVendidasM, primeraVenta, totalCiudadUnaPasada
+- O(n): totalVendidoM (el map), ventasPorCiudadM (filter + map), totalCiudadCadena, ventasDelDia (filter), clientesRecurrentes (el arreglo recurrentes, peor caso), generarVentas
+- totalPorCiudad y nombresCiudades: una clave por ciudad, O(c). Con 5 ciudades es casi nada, pero si todas las ciudades fueran distintas sería O(n).
+- unidadesPorProducto, rankingPorUnidades, topProductosPorValor: una clave por producto, O(p). Ranking y top además hacen entries, map y la copia [...] para ordenar, son varias estructuras del tamaño de p.
 
-### ¿Por qué ambas son O(n) si una recorre 4 veces?
-En el peor caso (todas las ventas son de la ciudad buscada, m = n) la cadena hace n + n + n + n = **4n** pasos. Big O describe **cómo crece** el trabajo, no cuántos pasos exactos hay: si n se multiplica por 10, 4n también se multiplica por 10, igual que n. Por la regla de simplificación, **las constantes multiplicativas se eliminan**: O(4n) = O(n). (Igual pasa con O(2n + 3) = O(n).) La constante sí se nota en el reloj: con 1.000.000 de ventas la cadena tarda ~2 veces más. Pero las dos escalan igual; ninguna se "rompe" como la O(n²) del MiniReto 6.
-
-En memoria la diferencia sí es de clase: la cadena crea arreglos que crecen con n (**O(n)**); la de una pasada solo usa `buscada` y `total` (**O(1)**).
-
-### Complejidad espacial de todo el motor
-Memoria **adicional** (sin contar el arreglo `ventas` que entra). c = ciudades distintas, p = productos distintos, m = ventas que pasan un filtro, r = clientes recurrentes. Todos son ≤ n.
-
-| Función | Espacio extra | Por qué |
-|---|---|---|
-| `valorVenta`, `normalizar` | O(1) | Trabajan con una sola venta / un texto corto. |
-| `totalVendido`, `unidadesVendidas`, `ventaMayor`, `ticketPromedio`, `ventasPorCiudad` | O(1) | Solo acumuladores (`total`, `mayor`, contador). |
-| `unidadesVendidasM` | O(1) | `reduce` directo, no crea arreglos. |
-| `primeraVenta` | O(1) | Devuelve una referencia, no copia nada. |
-| `totalCiudadUnaPasada` | O(1) | Un acumulador. |
-| `totalVendidoM` | **O(n)** | `map` crea un arreglo de n valores antes del `reduce`. |
-| `ventasPorCiudadM` | O(m) → **O(n)** peor caso | `filter` y `map` crean dos arreglos de m. |
-| `totalCiudadCadena` | **O(n)** | Tres arreglos intermedios (n, m, m) y n copias de ventas. |
-| `totalPorCiudad` | O(c) → **O(n)** peor caso | Un objeto con una clave por ciudad. Con 5 ciudades es prácticamente constante, pero si cada venta tuviera una ciudad distinta el objeto tendría n claves. |
-| `nombresCiudades` | O(c) → O(n) peor caso | Igual que `totalPorCiudad`. |
-| `unidadesPorProducto` | O(p) → O(n) peor caso | Una clave por producto. |
-| `rankingPorUnidades` | O(p) → O(n) peor caso | Objeto + `Object.entries` + `map` + copia `[...lista]` para ordenar: ~4 estructuras de tamaño p. |
-| `topProductosPorValor` | O(p) → **O(n)** peor caso | Igual que el ranking: objeto, entries, lista y copia de tamaño p, más el resultado de k. La copia `[...]` es memoria extra a cambio de no modificar los datos originales. |
-| `ventasDelDia` | O(m) → O(n) peor caso | `filter` crea las ventas del día y `totalVendidoM` otro arreglo del mismo tamaño. |
-| `clientesRecurrentes` | O(r) → O(n) peor caso | El arreglo `recurrentes`. |
-| `generarVentas` | O(n) | Su resultado es un arreglo de n ventas (es lo que se le pide). |
-| Versiones `...Contado` | Igual que la original | El contador es un solo objeto: O(1) extra. |
-
-### Decisión: ¿cuál `totalCiudad` dejo en el motor?
-Dejo **`totalCiudadUnaPasada`** para el reporte.
-- **Recursos:** el marketplace va a correr en un servidor con memoria limitada. Con 1.000.000 de ventas, la cadena crea un arreglo de un millón de copias de ventas solo para normalizar la ciudad, más otros dos arreglos; la de una pasada no crea nada y además tardó la mitad (178 ms vs. 362 ms).
-- **Legibilidad:** la cadena se lee muy bien, pero la versión de una pasada también es corta (un ciclo, un `if` y una suma) y tiene nombres claros. La pérdida de legibilidad es mínima y la ganancia en memoria crece con los datos.
-- Dejo `totalCiudadCadena` en el código solo como referencia para la comparación del informe; para consultar el total de una ciudad, el motor usa `totalCiudadUnaPasada`.
+Decisión: dejo `totalCiudadUnaPasada`. El servidor del marketplace tiene poca memoria y con un millón de ventas la cadena crea un millón de copias solo para normalizar. Además fue el doble de rápida. Se lee un poco menos bonito que la cadena pero igual es corta y se entiende. La cadena la dejé en el código solo para la comparación.
 
 ## Minireto 8 — Analítica v0.2: el informe de rendimiento
 
-El informe completo está en [`RENDIMIENTO.md`](RENDIMIENTO.md). Los tiempos con 10.000 y 100.000 ventas salen de `node src/rendimiento.js`, que mide todas las funciones del motor (incluido el ordenamiento de fechas que hace `reporte.js` para el periodo) y proyecta 1.000.000 de ventas según la clase de cada una.
+Hice `RENDIMIENTO.md` con todas las funciones, la proyección a un millón, los riesgos y el plan. Los tiempos salen de `node src/rendimiento.js`.
 
-Conclusiones principales:
-- `clientesRecurrentes` es el **mayor riesgo**: O(n²), ≈ 305 ms con 10.000 ventas y **≈ 51 min proyectados con 1.000.000**. Coincide con la estimación del MiniReto 6 (≈ 54 min desde 16.000).
-- Todo el reporte actual (secciones 1 a 5) proyecta menos de 2 s con 1.000.000 de ventas: las demás funciones son O(n), O(n log n) u O(1).
-- Hallazgo nuevo al medir todo: `ventasPorCiudad` (la versión con ciclo) es la función lineal más lenta (≈ 4,7 ms con 10.000, contra ≈ 2,0 ms de `totalCiudadUnaPasada`) porque normaliza la ciudad buscada en **cada** vuelta del ciclo. No cambia su clase (sigue siendo O(n)), pero es trabajo repetido. Quedó en el plan de optimización.
-- Plan para `clientesRecurrentes`: guardar los clientes ya vistos (conteo en un objeto/`Map` o un `Set`) para recorrer las ventas una sola vez → O(n). Se implementa en el MiniReto 9.
-
-### Revisión de un compañero
-> **Pendiente:** pedirle a un compañero que revise `RENDIMIENTO.md` y anotar aquí al menos una de sus observaciones y mi respuesta.
->
-> - Compañero:
-> - Observación:
-> - Mi respuesta / cambio realizado:
+Lo más importante:
+- clientesRecurrentes es la que más riesgo tiene: unos 305 ms con 10.000 y unos 51 min proyectado con 1.000.000 (parecido a los 54 min del reto 6).
+- Lo demás del reporte con un millón no pasa de unos 2 segundos sumado.
+- Al medir todo me di cuenta de que ventasPorCiudad es la lineal más lenta porque normaliza la ciudad buscada en cada vuelta del for. Sigue siendo O(n) pero hace trabajo de más.
+- La idea para arreglar clientesRecurrentes es guardar los clientes que ya vi para no volver a buscarlos, y recorrer una sola vez. Eso va en el reto 9.
