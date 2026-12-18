@@ -203,3 +203,45 @@ Tiempos:
 La original sube x100 cuando n va x10 (cuadrática). Set y Map suben más o menos x10 (lineal). Con 100.000 la del Set tarda 10 ms, muy debajo del segundo que pide el marketplace.
 
 Tiempo vs memoria: la original casi no usaba memoria extra aparte del arreglo de recurrentes, pero hacía n² comparaciones. Las nuevas guardan un Set o un Map con todos los clientes distintos, que es O(n) de memoria en el peor caso (si todos los clientes son distintos). Cambio memoria por tiempo, y vale la pena: con 100.000 ventas son unos 33.000 clientes guardados a cambio de pasar de 41 s a 10 ms. El Map gasta un poco más que el Set porque guarda también el número, pero esa info sirve para otras cosas (por ejemplo el cliente para el cupón del reto 10).
+
+## Minireto 10 — Combos de regalo y frecuencias
+
+El catálogo quedó en `src/catalogo.js` y las funciones en `src/campana.js` (`node src/campana.js` corre las pruebas).
+
+### Combo de regalo
+Fuerza bruta (`comboRegaloBruta`): dos for, prueba todos los pares → n(n-1)/2 pares → O(n²). Con 8 productos son 28 pares, no se nota, pero si el catálogo crece sí.
+
+Optimizada (`comboRegalo`): un solo for con un Map de precios ya vistos. Para cada producto calculo lo que falta (valor - precio) y pregunto si ya vi un producto con ese precio.
+
+Traza con 87.000:
+
+| producto | precio | falta | ¿está en el Map? | Map después |
+|---|---:|---:|---|---|
+| Origen Nariño 250 g | 26000 | 61000 | no | {26000} |
+| Origen Huila 500 g | 42000 | 45000 | no | {26000, 42000} |
+| Origen Sierra 500 g | 45000 | 42000 | sí (Huila 500 g) | → devuelve |
+
+Resultado: Origen Huila 500 g + Origen Sierra 500 g. Solo revisó 3 productos.
+
+Pruebas:
+- 87.000 → Huila 500 g + Sierra 500 g
+- 61.000 → Nariño 250 g + Taza de cerámica
+- 50.000 → null (no hay dos que sumen eso)
+- catálogo vacío → null
+
+En las tres la fuerza bruta da lo mismo. Como guardo el producto después de preguntar, un producto no se puede combinar consigo mismo (ej. 84.000 no da Huila 500 g + Huila 500 g).
+
+### Producto estrella por ciudad
+`productoEstrellaPorCiudad`: un Map por ciudad (normalizada) que cuenta cuántas veces sale cada producto, y después busco el máximo de cada una.
+- No cuento ventas con cantidad 0 (como la 8), porque no fue una venta real.
+- Desempate: si dos productos tienen las mismas apariciones gana el que apareció primero en las ventas (solo cambio si es estrictamente mayor, y el Map guarda el orden en que entraron).
+
+Con el Día 1: Medellín → Origen Huila 500 g (2), Bogotá → Origen Nariño 250 g (3), Cali → Prensa francesa (1, empata con Sierra 500 g pero salió primero), Pereira → Origen Huila 500 g (1). Arreglo vacío → {}.
+
+### Primer cliente único
+`primerClienteUnico`: primer recorrido cuenta compras por cliente en un Map, segundo recorrido devuelve el primero con 1. Con el Día 1 da **C04** (C01, C02 y C03 repiten). Vacío o todos repetidos → null.
+
+### Complejidad
+- comboRegalo: O(n) tiempo (un recorrido del catálogo, has/get/set son O(1)), O(n) memoria por el Map.
+- productoEstrellaPorCiudad: O(n) tiempo (un recorrido de las ventas + recorrer los conteos que son c × p ≤ n), O(c × p) memoria.
+- primerClienteUnico: O(n) tiempo (dos recorridos = 2n), O(clientes) memoria.
