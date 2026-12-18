@@ -146,6 +146,30 @@ function clientesRecurrentes(ventas) {
     return recurrentes;
 }
 
+// ---------- Total de una ciudad: cadena de métodos vs. una pasada ----------
+
+// Legible, pero recorre 4 veces y crea 3 arreglos intermedios.
+const totalCiudadCadena = (ventas, ciudad) => {
+    const buscada = normalizar(ciudad);
+    return ventas
+        .map((v) => ({ ...v, ciudad: normalizar(v.ciudad) })) // recorrido 1 → arreglo de n
+        .filter((v) => v.ciudad === buscada)                  // recorrido 2 → arreglo de m
+        .map(valorVenta)                                       // recorrido 3 → arreglo de m
+        .reduce((acum, valor) => acum + valor, 0);             // recorrido 4 → un número
+};
+
+// Mismo resultado con un solo recorrido y sin arreglos intermedios.
+function totalCiudadUnaPasada(ventas, ciudad) {
+    const buscada = normalizar(ciudad);
+    let total = 0;
+    for (const v of ventas) {
+        if (normalizar(v.ciudad) === buscada) {
+            total += valorVenta(v);
+        }
+    }
+    return total;
+}
+
 module.exports = {
     valorVenta,
     normalizar,
@@ -164,6 +188,8 @@ module.exports = {
     nombresCiudades,
     ventasDelDia,
     clientesRecurrentes,
+    totalCiudadCadena,
+    totalCiudadUnaPasada,
 };
 
 // Solo imprime al ejecutar "node src/analitica.js", no al importarlo.

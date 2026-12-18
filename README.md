@@ -12,6 +12,7 @@ node src/verificar.js   # comprueba que ciclos y métodos dan el mismo resultado
 node src/depurar.js     # reproduce los errores reportados y prueba que están corregidos
 node src/medir.js       # cuenta las operaciones de cada función con 100 a 100.000 ventas
 node src/lento.js       # diagnóstico del reporte de clientes recurrentes (tarda ~1 min)
+node src/memoria.js     # cadena de métodos vs. un solo recorrido
 ```
 
 ## Qué preguntas responde
@@ -37,4 +38,5 @@ node src/lento.js       # diagnóstico del reporte de clientes recurrentes (tard
 | `src/instrumentadas.js` | Funciones del motor con contador de operaciones |
 | `src/medir.js` | Tabla de operaciones para varios tamaños de entrada |
 | `src/lento.js` | Tiempos y estimaciones de `clientesRecurrentes` (O(n²)) |
+| `src/memoria.js` | Recorridos, arreglos intermedios y tiempo de las dos versiones de `totalCiudad` |
 | `bitacora.md` | Decisiones, casos borde y depuración |
