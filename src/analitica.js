@@ -107,6 +107,30 @@ const topProductosPorValor = (ventas, k) => {
     return [...lista].sort((a, b) => b.total - a.total).slice(0, k);
 };
 
+// Nombre legible de cada ciudad: { "bogota": "Bogotá" }. Usa la primera forma
+// que aparece en los datos, sin espacios y con la primera letra en mayúscula.
+const nombresCiudades = (ventas) =>
+    ventas.reduce((nombres, v) => {
+        const clave = normalizar(v.ciudad);
+        if (!(clave in nombres)) {
+            const limpio = v.ciudad.trim();
+            nombres[clave] = limpio.charAt(0).toUpperCase() + limpio.slice(1);
+        }
+        return nombres;
+    }, {});
+
+// Resumen de un día. Si no hay ventas, todo da 0 (nunca NaN).
+const ventasDelDia = (ventas, fecha) => {
+    const delDia = ventas.filter((v) => v.fecha === fecha);
+    return {
+        fecha,
+        registros: delDia.length,
+        unidades: unidadesVendidasM(delDia),
+        total: totalVendidoM(delDia),
+        ticketPromedio: ticketPromedio(delDia),
+    };
+};
+
 module.exports = {
     valorVenta,
     normalizar,
@@ -122,6 +146,8 @@ module.exports = {
     unidadesPorProducto,
     rankingPorUnidades,
     topProductosPorValor,
+    nombresCiudades,
+    ventasDelDia,
 };
 
 // Solo imprime al ejecutar "node src/analitica.js", no al importarlo.

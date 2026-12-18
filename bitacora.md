@@ -50,3 +50,26 @@ Resultados con `datos.js`:
 - Total por ciudad: Medellín 356.000 · Bogotá 276.000 · Cali 185.000 · Pereira 168.000.
 - Ranking por unidades: Origen Huila 500 g (7), Origen Nariño 250 g (6), Origen Sierra 500 g (5), Prensa francesa (2), Molino manual (1).
 - Top 3 por valor: Origen Huila 500 g (294.000), Origen Sierra 500 g (225.000), Prensa francesa (190.000).
+
+## Minireto 4 — Reporte v0.1 y depuración
+
+Los dos errores se reproducen con `node src/depurar.js`, que corre la versión preliminar (con el error) y la v0.1 con la misma entrada.
+
+### Error 1: Bogotá aparece dos veces
+- **Síntoma:** en ventas por ciudad, Bogotá sale en dos grupos con totales separados.
+- **Entrada que lo produce:** ventas con `ciudad: "Bogotá"` y `ciudad: "Bogotá "` (espacio al final). En `datos.js` pasa lo mismo con `"Medellín"` y `"medellín"`.
+- **Hipótesis:** la agrupación usa el texto de la ciudad tal cual como clave del objeto, y `"Bogotá" !== "Bogotá "`.
+- **Prueba realizada:** imprimí con `console.log(Object.keys(...))` las claves de la versión preliminar: `['Medellín', 'Bogotá', 'Cali', 'medellín', 'Pereira', 'Bogotá ']`.
+- **Causa:** las claves del diccionario no se normalizan (espacios, mayúsculas, tildes).
+- **Corrección:** `totalPorCiudad` agrupa por `normalizar(v.ciudad)` (`trim` + sin tildes + minúsculas). Claves en v0.1: `['medellin', 'bogota', 'cali', 'pereira']`. El reporte muestra el nombre legible con `nombresCiudades`.
+
+### Error 2: ticket promedio da NaN en un día sin ventas
+- **Síntoma:** al filtrar un día sin ventas, el ticket promedio muestra `NaN`.
+- **Entrada que lo produce:** `fecha = "2026-09-10"` (no hay registros ese día).
+- **Hipótesis:** se divide por la cantidad de ventas y esa cantidad es 0.
+- **Prueba realizada:** con `console.log` en la versión preliminar: total = 0, `ventas.length` = 0, resultado `0 / 0 = NaN`.
+- **Causa:** división entre cero sin validar el arreglo vacío.
+- **Corrección:** `ticketPromedio` cuenta solo ventas con `cantidad > 0` y devuelve 0 si no hay ninguna. `ventasDelDia(ventas, "2026-09-10")` devuelve `{ registros: 0, unidades: 0, total: 0, ticketPromedio: 0 }`. La prueba de `depurar.js` confirma que ningún valor es `NaN` ni `undefined`.
+
+### Verificación del reporte
+`node src/reporte.js | grep -cE "NaN|undefined"` da **0**, y ventas por ciudad muestra 4 ciudades sin duplicados.
