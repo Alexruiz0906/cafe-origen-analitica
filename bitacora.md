@@ -181,3 +181,25 @@ Lo más importante:
 - Lo demás del reporte con un millón no pasa de unos 2 segundos sumado.
 - Al medir todo me di cuenta de que ventasPorCiudad es la lineal más lenta porque normaliza la ciudad buscada en cada vuelta del for. Sigue siendo O(n) pero hace trabajo de más.
 - La idea para arreglar clientesRecurrentes es guardar los clientes que ya vi para no volver a buscarlos, y recorrer una sola vez. Eso va en el reto 9.
+
+## Minireto 9 — Clientes recurrentes en tiempo lineal
+
+Método:
+1. Entender: entra el arreglo de ventas, sale la lista de clientes que aparecen más de una vez, sin repetir. Restricción: tiene que responder en menos de 1 s con 100.000 ventas.
+2. Ejemplos y casos borde: Día 1 → C01, C02, C03. Arreglo vacío → []. Todos distintos → []. Un cliente con 5 compras → sale una sola vez. Una venta con cantidad 0 (la 8, C06) cuenta como aparición igual que en la original, para que den lo mismo.
+3. Fuerza bruta: la del compañero, comparar cada venta con las siguientes. O(n²) y en el peor caso peor por el includes (reto 6).
+4. Optimizar: el trabajo repetido es volver a buscar clientes que ya vi. Si los guardo en un Set, preguntar `has` es O(1), entonces con un solo recorrido alcanza.
+5. Implementar: `clientesRecurrentesSet` (Set de vistos + Set de recurrentes) y `comprasPorCliente` (Map cliente → compras) con `clientesRecurrentesMap` que se queda con los que tienen más de 1.
+6. Probar: `node src/optimizar.js` compara las tres ordenadas, con el Día 1 y con 5000 generadas. Todo OK (en las 5000 salen 1338 recurrentes en las tres).
+
+Tiempos:
+
+| n | original | Set | Map |
+|---:|---:|---:|---:|
+| 1.000 | 2.88 ms | 0.07 ms | 0.13 ms |
+| 10.000 | 315.8 ms | 0.78 ms | 1.77 ms |
+| 100.000 | 41.3 s (reto 6, no la vuelvo a correr) | 9.82 ms | 19.6 ms |
+
+La original sube x100 cuando n va x10 (cuadrática). Set y Map suben más o menos x10 (lineal). Con 100.000 la del Set tarda 10 ms, muy debajo del segundo que pide el marketplace.
+
+Tiempo vs memoria: la original casi no usaba memoria extra aparte del arreglo de recurrentes, pero hacía n² comparaciones. Las nuevas guardan un Set o un Map con todos los clientes distintos, que es O(n) de memoria en el peor caso (si todos los clientes son distintos). Cambio memoria por tiempo, y vale la pena: con 100.000 ventas son unos 33.000 clientes guardados a cambio de pasar de 41 s a 10 ms. El Map gasta un poco más que el Set porque guarda también el número, pero esa info sirve para otras cosas (por ejemplo el cliente para el cupón del reto 10).

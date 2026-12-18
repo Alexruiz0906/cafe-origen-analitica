@@ -13,6 +13,7 @@ node src/depurar.js     # reproduce los errores reportados y prueba que están c
 node src/medir.js       # cuenta las operaciones de cada función con 100 a 100.000 ventas
 node src/lento.js       # diagnóstico del reporte de clientes recurrentes (tarda ~1 min)
 node src/memoria.js     # cadena de métodos vs. un solo recorrido
+node src/optimizar.js   # clientes recurrentes: original vs Set vs Map
 node src/rendimiento.js # tiempo de cada función con 10.000 y 100.000 ventas y proyección a 1.000.000
 ```
 
