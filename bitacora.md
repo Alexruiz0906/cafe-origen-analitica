@@ -245,3 +245,63 @@ Con el Día 1: Medellín → Origen Huila 500 g (2), Bogotá → Origen Nariño 
 - comboRegalo: O(n) tiempo (un recorrido del catálogo, has/get/set son O(1)), O(n) memoria por el Map.
 - productoEstrellaPorCiudad: O(n) tiempo (un recorrido de las ventas + recorrer los conteos que son c × p ≤ n), O(c × p) memoria.
 - primerClienteUnico: O(n) tiempo (dos recorridos = 2n), O(clientes) memoria.
+
+## Minireto 11 — La mejor racha y el presupuesto exacto
+
+Todo está en `src/rachas.js` (`node src/rachas.js`).
+
+### Mejor semana
+- `mejorSemanaBruta(dias, k)`: para cada inicio suma los k días desde cero. Son (n-k+1) ventanas × k sumas → O(n·k).
+- `mejorSemana(dias, k)`: sumo la primera ventana y después muevo: sumo el día que entra y resto el que sale. Cada día entra una vez y sale una vez → O(n), sin importar k.
+- Si k es mayor que los días (o 0) las dos devuelven null.
+
+Las tres primeras ventanas (k = 7):
+
+```
+días  1  2  3  4  5  6  7  8  9
+     [320 410 280 390 510 620 700]                 = 3230
+         [410 280 390 510 620 700 300]             = 3230 - 320 + 300 = 3210
+             [280 390 510 620 700 300 290]         = 3210 - 410 + 290 = 3090
+```
+
+**Mejor semana de septiembre: del día 24 al 30, total 3.670 (miles de pesos)**. La fuerza bruta da lo mismo.
+
+Con 100.000 días al azar las dos dan el mismo resultado. Tiempos:
+
+| k | bruta | ventana |
+|---:|---:|---:|
+| 7 | 1.86 ms | 1.42 ms |
+| 30 | 1.9 ms | 0.2 ms |
+| 365 | 17.4 ms | 0.1 ms |
+
+Con k = 7 casi no hay diferencia porque 7 es muy poquito, pero mientras más grande la ventana más se nota: la bruta depende de k y la deslizante no.
+
+### Par más cercano al presupuesto
+`parMasCercano(catalogo, presupuesto)`: copio el catálogo, lo ordeno por precio de menor a mayor y pongo un puntero en cada extremo.
+- Si la suma se pasa del presupuesto, muevo el derecho a la izquierda (necesito algo más barato; con el izquierdo no gano nada porque solo sube).
+- Si cabe, la guardo si es la mejor y muevo el izquierdo a la derecha (para intentar acercarme más).
+- Si es exacta paro, no hay nada mejor.
+
+Traza con 100.000 (ordenados: Filtros 18, Nariño 26, Taza 35, Huila 500 42, Sierra 45, Huila 1kg 79, Prensa 95, Molino 120):
+
+| paso | izq | der | suma | ¿cabe? | qué hago |
+|---:|---|---|---:|---|---|
+| 1 | Filtros 18 | Molino 120 | 138 | no | se pasa → der a la izquierda |
+| 2 | Filtros 18 | Prensa 95 | 113 | no | se pasa → der a la izquierda |
+| 3 | Filtros 18 | Huila 1kg 79 | 97 | sí, mejor = 97 | izq a la derecha |
+| 4 | Nariño 26 | Huila 1kg 79 | 105 | no | der a la izquierda |
+| 5 | Nariño 26 | Sierra 45 | 71 | sí (menor que 97) | izq a la derecha |
+| 6 | Taza 35 | Sierra 45 | 80 | sí (menor que 97) | izq a la derecha |
+| 7 | Huila 500 42 | Sierra 45 | 87 | sí (menor que 97) | izq a la derecha, se cruzan y termina |
+
+Resultados:
+- 100.000 → Filtros de papel x100 + Origen Huila 1 kg = 97.000
+- 140.000 → Origen Sierra 500 g + Prensa francesa = 140.000 (exacto)
+- 40.000 → null (los dos más baratos ya suman 44.000)
+
+Nunca se pasa porque solo guardo sumas que cumplen `suma <= presupuesto`.
+
+### Complejidad
+- mejorSemanaBruta: O(n·k) tiempo, O(1) memoria.
+- mejorSemana: O(n) tiempo (cada día entra y sale una vez), O(1) memoria.
+- parMasCercano: ordenar cuesta O(n log n) y los punteros recorren a lo sumo n pasos (O(n)), entonces queda O(n log n) porque manda el sort. Memoria O(n) por la copia ordenada (la hago para no cambiar el catálogo original).
