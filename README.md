@@ -10,6 +10,7 @@ Requiere [Node.js](https://nodejs.org/) (v18 o superior). Desde la carpeta del p
 node src/reporte.js     # reporte completo de ventas
 node src/verificar.js   # comprueba que ciclos y métodos dan el mismo resultado
 node src/depurar.js     # reproduce los errores reportados y prueba que están corregidos
+node src/medir.js       # cuenta las operaciones de cada función con 100 a 100.000 ventas
 ```
 
 ## Qué preguntas responde
@@ -30,4 +31,7 @@ node src/depurar.js     # reproduce los errores reportados y prueba que están c
 | `src/reporte.js` | Reporte por consola |
 | `src/verificar.js` | Pruebas: versión con ciclo vs. versión con métodos |
 | `src/depurar.js` | Reproducción de errores reportados |
+| `src/generador.js` | Genera `n` ventas de prueba con la estructura del Día 1 |
+| `src/instrumentadas.js` | Funciones del motor con contador de operaciones |
+| `src/medir.js` | Tabla de operaciones para varios tamaños de entrada |
 | `bitacora.md` | Decisiones, casos borde y depuración |

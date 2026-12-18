@@ -73,3 +73,38 @@ Los dos errores se reproducen con `node src/depurar.js`, que corre la versión p
 
 ### Verificación del reporte
 `node src/reporte.js | grep -cE "NaN|undefined"` da **0**, y ventas por ciudad muestra 4 ciudades sin duplicados.
+
+## Minireto 5 — ¿Cuánto cuesta cada reporte?
+
+`src/generador.js` crea `n` ventas con la estructura del Día 1 (producto, ciudad y precio salen de listas fijas; cliente entre `C01` y `C⌊n/3⌋`; cantidad entre 1 y 5). `src/instrumentadas.js` tiene versiones de `totalVendido`, `ventaMayor`, `totalPorCiudad` y `primeraVenta` que reciben un objeto `contador` y suman 1 por cada elemento visitado y por cada comparación. El objeto se pasa por referencia, así que la función que llama ve el total al final. `node src/medir.js` primero comprueba que las versiones instrumentadas dan lo mismo que las originales con los datos del Día 1.
+
+### Predicción (escrita antes de medir)
+Si `n` se multiplica por 10:
+- `totalVendido`: visita cada venta una vez → las operaciones se multiplican por **10**.
+- `ventaMayor`: visita y compara cada venta una vez → **x10** (el doble de operaciones que `totalVendido`, pero crece igual).
+- `totalPorCiudad`: una visita por venta; sumar en el objeto no depende de `n` → **x10**.
+- `primeraVenta`: solo lee la posición 0 → **x1** (no crece).
+
+### Resultados (`node src/medir.js`)
+
+| n | totalVendido | ventaMayor | totalPorCiudad | primeraVenta |
+|---:|---:|---:|---:|---:|
+| 100 | 100 | 200 | 100 | 1 |
+| 1.000 | 1.000 | 2.000 | 1.000 | 1 |
+| 10.000 | 10.000 | 20.000 | 10.000 | 1 |
+| 100.000 | 100.000 | 200.000 | 100.000 | 1 |
+
+Factor de crecimiento en cada salto de x10: **x10** para las tres lineales y **x1** para `primeraVenta`.
+
+### Comparación con la predicción
+Acerté en las cuatro. Lo único que no había pensado es que `ventaMayor` hace exactamente `2n` operaciones (visita + comparación), no `n`. Aun así crece al mismo ritmo, porque el 2 es una constante.
+
+### Clasificación Big O
+| Función | Big O | Justificación (código) | Justificación (números) |
+|---|---|---|---|
+| `primeraVenta` | **O(1)** | Un acceso directo `ventas[0]`, sin ciclo. | Siempre 1 operación, sea `n` 100 o 100.000. |
+| `totalVendido` | **O(n)** | Un solo `for...of` que visita cada venta una vez. | `n` operaciones; x10 cuando `n` crece x10. |
+| `ventaMayor` | **O(n)** | Un solo ciclo con una comparación por venta → `2n`, y la constante se elimina. | `2n` operaciones; x10 cuando `n` crece x10. |
+| `totalPorCiudad` | **O(n)** | Un solo recorrido; leer y escribir una clave del objeto cuesta lo mismo sin importar `n`. | `n` operaciones; x10 cuando `n` crece x10. |
+
+Ninguna de estas es O(n²): ninguna tiene un ciclo dentro de otro ciclo.
