@@ -305,3 +305,32 @@ Nunca se pasa porque solo guardo sumas que cumplen `suma <= presupuesto`.
 - mejorSemanaBruta: O(n·k) tiempo, O(1) memoria.
 - mejorSemana: O(n) tiempo (cada día entra y sale una vez), O(1) memoria.
 - parMasCercano: ordenar cuesta O(n log n) y los punteros recorren a lo sumo n pasos (O(n)), entonces queda O(n log n) porque manda el sort. Memoria O(n) por la copia ordenada (la hago para no cambiar el catálogo original).
+
+## Minireto 12 — Analítica v1.0
+
+- `src/reporte.js` ahora usa clientesRecurrentesSet y tiene 5 secciones nuevas: clientes recurrentes, producto estrella por ciudad, combo para tarjeta regalo, cliente para cupón y mejor semana.
+- Se puede correr con los datos reales (`node src/reporte.js`) o con n ventas generadas (`node src/reporte.js 100000`). Si el parámetro no es un número muestra cómo usarlo.
+- El periodo ya no ordena las fechas, lo saco con un for (mínimo y máximo).
+- Para la mejor semana armo los totales de cada día del periodo con un Map (los días sin ventas quedan en 0) y le paso la ventana deslizante. Con los datos reales solo hay 6 días, así que muestra que faltan días y también muestra la mejor semana de septiembre con los totales diarios del reto 11.
+- `node src/reporte.js 100000` tarda 0.18 s y con 1.000.000 tarda 1.69 s.
+- Comparación v0.1 vs v1.0 en `node src/comparar.js` y en RENDIMIENTO.md: con 100.000 ventas la v1.0 tarda 0.14 s con el doble de secciones, y si se hubiera agregado recurrentes sin optimizar serían 41 s.
+- Actualicé RENDIMIENTO.md con las funciones nuevas y el README para que alguien lo pueda correr sin ayuda.
+
+## Resumen de la semana
+
+| Reto | Qué hice | Estrategia |
+|---|---|---|
+| 1 | Repositorio, datos y casos borde (cantidad 0, clientes repetidos) | Entender los datos antes de programar |
+| 2 | Indicadores con ciclos (total, unidades, venta mayor, ticket, por ciudad) | Recorrer, filtrar y acumular |
+| 3 | Lo mismo con map/filter/reduce, agrupaciones y rankings | Métodos de arreglo + verificar contra el ciclo |
+| 4 | Reporte v0.1 y arreglo de Bogotá duplicado y el NaN | Depurar: síntoma, entrada, hipótesis, prueba, causa |
+| 5 | Generador de ventas y contador de operaciones | Medir antes de opinar, Big O con números |
+| 6 | Diagnóstico de clientes recurrentes (O(n²)) | Traza, tabla de tiempos duplicando n, estimación |
+| 7 | Cadena de métodos vs una pasada, memoria del motor | Complejidad espacial, quitar constantes |
+| 8 | RENDIMIENTO.md v0.2 con riesgos y plan | Priorizar por clase de crecimiento |
+| 9 | Clientes recurrentes O(n) | Set de vistos (búsqueda en O(1)) |
+| 10 | Combo de regalo, producto estrella, cliente para cupón | Complemento con Map y conteo de frecuencias |
+| 11 | Mejor semana y par más cercano al presupuesto | Ventana deslizante y dos punteros |
+| 12 | Reporte v1.0, comparación y documentación | Integrar todo y medir el antes y después |
+
+Lo que más me quedó: casi siempre la optimización fue dejar de repetir trabajo, guardando lo que ya vi (Set/Map) o reutilizando la suma anterior (ventana), y siempre comprobando que la versión nueva da lo mismo que la vieja.

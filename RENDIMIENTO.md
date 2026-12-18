@@ -1,4 +1,4 @@
-# Rendimiento del motor Café Origen (v0.2)
+# Rendimiento del motor Café Origen (v1.0)
 
 Cómo medí:
 - Datos generados con `src/generador.js` (5 productos, 5 ciudades, clientes entre C01 y n/3).
@@ -31,11 +31,24 @@ n = número de ventas, c = ciudades distintas, p = productos distintos, m = vent
 | rankingPorUnidades | productos por unidades | O(n + p log p) | O(p) | agrupa y ordena los p productos | 0.290 ms |
 | topProductosPorValor | top k por dinero | O(n + p log p) | O(p) | igual que el ranking + slice | 0.308 ms |
 | ventasDelDia | resumen de una fecha | O(n) | O(m) | filter por fecha | 0.111 ms |
-| periodo en reporte.js | primera y última fecha | O(n log n) | O(n) | map de fechas + sort | 1.7 ms |
-| clientesRecurrentes | clientes con más de una compra | O(n²) | O(n) | for dentro de for, n(n-1)/2 comparaciones, más el includes | 49.995.000 comparaciones, 304.6 ms |
+| periodo en reporte v0.1 | primera y última fecha | O(n log n) | O(n) | map de fechas + sort | 1.7 ms |
+| clientesRecurrentes | clientes con más de una compra (versión vieja) | O(n²) | O(n) | for dentro de for, n(n-1)/2 comparaciones, más el includes | 49.995.000 comparaciones, 304.6 ms |
+| clientesRecurrentesSet | recurrentes con dos Set | O(n) | O(clientes) | un recorrido, has/add son O(1) | 0.645 ms |
+| comprasPorCliente / clientesRecurrentesMap | compras por cliente en un Map y los que tienen más de 1 | O(n) | O(clientes) | un recorrido + recorrer el Map | 0.470 ms |
+| comboRegaloBruta | dos productos que sumen el valor (todos los pares) | O(n²) | O(1) | dos for sobre el catálogo (n = productos) | 8 productos, ~0 ms |
+| comboRegalo | lo mismo con Map de complementos | O(n) | O(n) | un recorrido del catálogo | 8 productos, ~0 ms |
+| productoEstrellaPorCiudad | producto que más sale en cada ciudad | O(n) | O(c·p) | un recorrido contando en Maps + recorrer los conteos | 2.3 ms |
+| primerClienteUnico | primer cliente que compró una sola vez | O(n) | O(clientes) | dos recorridos (2n) | 0.428 ms |
+| mejorSemanaBruta | mejor bloque de k días sumando cada uno | O(n·k) | O(1) | for de ventanas con for de k adentro | 10.000 días, 0.054 ms |
+| mejorSemana | mejor bloque con ventana deslizante | O(n) | O(1) | cada día entra y sale una vez | 10.000 días, 0.036 ms |
+| parMasCercano | par más cercano al presupuesto | O(n log n) | O(n) | sort + dos punteros O(n) | 8 productos, ~0 ms |
+| periodo (v1.0) | primera y última fecha | O(n) | O(1) | un for con mínimo y máximo | 0.177 ms |
+| totalesDiarios | total de cada día del periodo | O(n + d) | O(d) | un recorrido a un Map + uno por los d días | 0.660 ms |
 | generarVentas | crea n ventas | O(n) | O(n) | un for de n | - |
 
 Con p y c fijos (5 productos, 5 ciudades) el ranking y el top se portan como O(n). Si hubiera un producto distinto por venta serían O(n log n).
+
+(n en las funciones del catálogo es el número de productos, en las de semana el número de días, y d son los días del periodo.)
 
 ## Proyección a 1.000.000 de ventas
 
@@ -70,7 +83,7 @@ En el reto 6 me había dado ~54 min calculando desde 16.000, así que más o men
 
 Todo el reporte actual con un millón tarda menos de 2 segundos. Si le meto clientesRecurrentes así como está, se va a casi una hora.
 
-## Riesgos
+## Riesgos (en la v0.2)
 
 Las ordené primero por cómo crece el tiempo (n² es lo peor), después por memoria (O(n) es problema en el servidor del marketplace) y si empatan por el tiempo medido.
 
@@ -83,7 +96,7 @@ Las ordené primero por cómo crece el tiempo (n² es lo peor), después por mem
 7. totalCiudadUnaPasada, totalVendido, ventaMayor, ticketPromedio, unidadesVendidas: O(n) y O(1) de memoria, sin problema.
 8. primeraVenta, valorVenta, normalizar: O(1).
 
-## Plan de optimización (clientesRecurrentes)
+## Plan de optimización que hice en la v0.2 (clientesRecurrentes)
 
 Qué se repite: para cada venta vuelvo a recorrer todas las siguientes buscando el mismo cliente, o sea las ventas se leen muchísimas veces. Y cuando hay coincidencia el includes vuelve a recorrer recurrentes.
 
@@ -94,3 +107,23 @@ Con eso pasa de n²/2 comparaciones a una sola pasada, O(n) en tiempo y O(númer
 Otras cosas que se pueden mejorar después:
 - el periodo del reporte con mínimo y máximo en vez de sort
 - ventasPorCiudad: normalizar la ciudad buscada una vez antes del for
+
+## v0.1 vs v1.0
+
+Lo que cambió:
+- clientesRecurrentes pasó de O(n²) a O(n) con Set (reto 9).
+- El periodo ya no se saca ordenando todas las fechas, ahora es un for con mínimo y máximo: O(n log n) → O(n).
+- Se agregaron 5 secciones nuevas (recurrentes, producto estrella, combo regalo, cupón, mejor semana) y todas son O(n) o mejor sobre las ventas.
+
+Tiempo total del reporte, sin imprimir en pantalla (`node src/comparar.js`):
+
+| n | v0.1 (5 secciones) | v0.1 + recurrentes viejo | v1.0 (10 secciones) |
+|---:|---:|---:|---:|
+| 10.000 | 0.025 s | 0.330 s | 0.018 s |
+| 100.000 | 0.103 s | 41.2 s | 0.136 s |
+
+La v1.0 hace el doble de secciones y tarda casi lo mismo que la v0.1. Si hubiéramos agregado los recurrentes como estaban, con 100.000 ventas el reporte se iba a 41 segundos; con la v1.0 son 0.14 s. Corriendo `node src/reporte.js 100000` completo (imprimiendo todo) da 0.18 s, muy por debajo de los 5 s pedidos.
+
+Proyección con un millón: como todo el reporte v1.0 es O(n) (lo más caro es el ranking, que es O(n + p log p) con p chiquito), debería ser unas 10 veces lo de 100.000, más o menos 1.5 segundos. Lo probé con `node src/reporte.js 1000000` y dio 1.69 s. Antes, solo los recurrentes se iban a ~51 minutos.
+
+Ninguna función que usa el reporte v1.0 es O(n²). Las O(n²) que quedan en el código (clientesRecurrentes y comboRegaloBruta) están solo para comparar.
